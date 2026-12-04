@@ -1,0 +1,36 @@
+
+name: Ecommerce Kubernetes CI
+
+'on':
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+jobs:
+  validate:
+    name: Validate Kubernetes YAML
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v4
+        with:
+          version: latest
+
+      - name: Validate YAML files
+        run: |
+          find . -type f \( -name "*.yaml" -o -name "*.yml" \) \
+            ! -path "./.github/*" \
+            -print0 | while IFS= read -r -d '' file; do
+              echo "Validating $file"
+              kubectl apply --dry-run=client --validate=false -f "$file" || exit 1
+            done
